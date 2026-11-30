@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>요리수연산 – 100 수배열판 수펜토미노 채우기</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge">요리수연산 · 수감각 키우기</div>
+        <h1>100 수배열판 수펜토미노 채우기</h1>
+        <p class="brand-sub">가려진 4칸의 숫자를 ±1, ±10 규칙으로 추론해 채워 보세요!</p>
+      </div>
+      <div class="header-actions">
+        <div class="segmented" role="group" aria-label="수배열판 크기 선택">
+          <button type="button" class="seg-btn active" data-board-size="100">100판 (1~100)</button>
+          <button type="button" class="seg-btn" data-board-size="120">120판 (1~120)</button>
+        </div>
+        <button type="button" id="soundToggleBtn" class="icon-pill" aria-pressed="true" title="효과음 켜기/끄기">
+          <span id="soundIcon">🔊</span> <span>효과음 ON</span>
+        </button>
+        <a href="#guideSection" class="icon-pill link-pill">📖 활동 가이드</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-workspace">
+    <!-- 좌측: 수배열판 & 수펜토미노 오버레이 -->
+    <section class="board-panel" aria-label="인터랙티브 수배열판">
+      <div class="board-status-bar">
+        <div class="speech-bubble" id="teacherBubble">
+          <span class="bubble-tag">선생님 안내</span>
+          <span id="teacherText">“춤을 추다가 그대로 멈춰라!” 놀이 시작을 누르거나 카드를 옮겨 보세요.</span>
+        </div>
+        <div class="score-pill">
+          완성 <strong id="solvedCount">0</strong>개
+        </div>
+      </div>
+
+      <div class="board-frame">
+        <div class="board-frame-header">
+          <div class="board-logo">
+            <span class="hedgehog" aria-hidden="true">🦔</span>
+            <span>요리수 수배열판 <strong id="boardTitleMax">100</strong></span>
+          </div>
+          <span class="board-hint-inline">카드를 드래그하거나 판 위 칸을 클릭해 이동할 수 있어요</span>
+        </div>
+
+        <div class="board-grid-wrap" id="boardGridWrap">
+          <div class="number-board" id="numberBoard" role="grid" aria-label="수배열판"></div>
+
+          <!-- 수펜토미노 카드 오버레이 -->
+          <div class="pentomino-card" id="pentominoCard" aria-label="수펜토미노 카드">
+            <div class="pento-drag-bar" id="pentoDragBar" title="드래그하여 카드 이동">
+              <span>⠿</span> 수펜토미노 (드래그 이동)
+            </div>
+            <div class="pento-cells-grid" id="pentoCellsGrid"></div>
+            <div class="pento-watermark">요리수</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="board-bottom-tools">
+        <button type="button" id="peekBtn" class="tool-btn peek-btn" aria-pressed="false">
+          👀 카드 살짝 들어올리기
+        </button>
+        <button type="button" id="eraserBtn" class="tool-btn sponge-btn" title="하트 스펀지 지우개로 글씨 지우기">
+          <span class="sponge-icon" aria-hidden="true">💗</span> 스펀지 지우개
+        </button>
+      </div>
+    </section>
+
+    <!-- 우측: 놀이 컨트롤, 숫자 키패드, 5분 모래시계 -->
+    <aside class="control-panel" aria-label="놀이 조작 및 입력 패널">
+      <!-- 놀이 컨트롤 -->
+      <div class="panel-card">
+        <h2 class="panel-title">🎮 놀이 진행하기</h2>
+        <div class="play-actions">
+          <button type="button" id="danceBtn" class="primary-btn dance-btn">
+            🎵 춤추기 시작!
+          </button>
+          <button type="button" id="randomDanceBtn" class="primary-btn random-dance-btn">
+            🎲 모양+위치 랜덤 춤!
+          </button>
+        </div>
+
+        <div class="shape-selector">
+          <span class="sub-label">펜토미노 모양:</span>
+          <div class="shape-chips" id="shapeChips">
+            <button type="button" class="chip active" data-shape="Z">Z형 (영상 기본)</button>
+            <button type="button" class="chip" data-shape="X">십자(+)형</button>
+            <button type="button" class="chip" data-shape="T">T형</button>
+            <button type="button" class="chip" data-shape="U">U형</button>
+            <button type="button" class="chip" data-shape="W">W형</button>
+            <button type="button" class="chip" data-shape="V">V형</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5분 모래시계 타이머 -->
+      <div class="panel-card timer-card">
+        <div class="timer-top">
+          <h2 class="panel-title">⏳ 모래시계 타이머</h2>
+          <div class="timer-presets">
+            <button type="button" class="time-chip" data-minutes="1">1분</button>
+            <button type="button" class="time-chip" data-minutes="3">3분</button>
+            <button type="button" class="time-chip active" data-minutes="5">5분</button>
+            <button type="button" id="customTimerChip" class="time-chip add-chip" aria-expanded="false">+ 추가</button>
+          </div>
+        </div>
+        <div class="custom-timer-row" id="customTimerRow" hidden>
+          <label class="custom-time-field">
+            <input type="number" id="customMinInput" min="0" max="99" value="10" aria-label="분 입력" />
+            <span>분</span>
+          </label>
+          <label class="custom-time-field">
+            <input type="number" id="customSecInput" min="0" max="59" value="0" aria-label="초 입력" />
+            <span>초</span>
+          </label>
+          <button type="button" id="applyCustomTimerBtn" class="mini-btn start">적용</button>
+        </div>
+        <div class="hourglass-row">
+          <svg class="hourglass-svg" id="hourglassSvg" viewBox="0 0 64 80" width="52" height="65" aria-hidden="true">
+            <rect x="10" y="4" width="44" height="6" rx="3" fill="#334155"/>
+            <rect x="10" y="70" width="44" height="6" rx="3" fill="#334155"/>
+            <path d="M16 10 L48 10 L35 38 L48 70 L16 70 L29 38 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+            <clipPath id="topSandClip">
+              <polygon points="18,12 46,12 34,37 30,37"/>
+            </clipPath>
+            <clipPath id="bottomSandClip">
+              <polygon points="30,43 34,43 46,68 18,68"/>
+            </clipPath>
+            <rect id="topSandRect" x="16" y="12" width="32" height="26" fill="#eab308" clip-path="url(#topSandClip)"/>
+            <rect id="bottomSandRect" x="16" y="68" width="32" height="0" fill="#eab308" clip-path="url(#bottomSandClip)"/>
+            <line id="sandStream" x1="32" y1="38" x2="32" y2="68" stroke="#eab308" stroke-width="2" stroke-dasharray="3 2" opacity="0"/>
+          </svg>
+          <div class="timer-info">
+            <div class="timer-clock" id="timerDisplay">05:00</div>
+            <div class="timer-sub">타임 내 완성: <strong id="timerRoundCount">0</strong>개</div>
+          </div>
+          <div class="timer-btns">
+            <button type="button" id="timerStartBtn" class="mini-btn start">시작</button>
+            <button type="button" id="timerResetBtn" class="mini-btn">초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 숫자 입력 키패드 & 채점 -->
+      <div class="panel-card">
+        <div class="keypad-header">
+          <h2 class="panel-title">✏️ 빈 칸 채우기</h2>
+          <span class="active-cell-badge" id="activeCellBadge">빈 칸을 선택하세요</span>
+        </div>
+
+        <div class="direction-hint-box" id="directionHintBox">
+          가운데 기준 수 <strong id="centerNumDisplay">27</strong>을 보고
+          <strong>좌우(±1)</strong>, <strong>위아래(±10)</strong>를 떠올려 보세요!
+        </div>
+
+        <div class="keypad-grid" id="keypadGrid">
+          <button type="button" class="key-btn" data-key="1">1</button>
+          <button type="button" class="key-btn" data-key="2">2</button>
+          <button type="button" class="key-btn" data-key="3">3</button>
+          <button type="button" class="key-btn" data-key="4">4</button>
+          <button type="button" class="key-btn" data-key="5">5</button>
+          <button type="button" class="key-btn" data-key="6">6</button>
+          <button type="button" class="key-btn" data-key="7">7</button>
+          <button type="button" class="key-btn" data-key="8">8</button>
+          <button type="button" class="key-btn" data-key="9">9</button>
+          <button type="button" class="key-btn fn-key" data-key="backspace">⌫ 지움</button>
+          <button type="button" class="key-btn" data-key="0">0</button>
+          <button type="button" class="key-btn fn-key next-key" data-key="next">다음 ➔</button>
+        </div>
+
+        <div class="check-row">
+          <button type="button" id="hintBtn" class="secondary-btn">💡 방향 힌트</button>
+          <button type="button" id="checkBtn" class="primary-btn check-btn">✅ 정답 확인</button>
+        </div>
+        <div class="feedback-banner" id="feedbackBanner" aria-live="polite"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 하단: PDF 기반 원리 도식, 4단계 가이드, 지도 팁 -->
+  <section id="guideSection" class="container guide-section" aria-label="학습 원리 및 단계별 가이드">
+    <div class="section-heading">
+      <h2>📚 영상 속 원리 &amp; 단계별 활동 가이드</h2>
+      <p>요리수연산 유튜브 쇼츠(블루밍매쓰) 설명서 내용을 직접 눌러 보며 익혀 보세요.</p>
+    </div>
+
+    <!-- 원리 도식 & 계산표 -->
+    <div class="guide-block principle-block">
+      <h3>1. 풀이 원리 한눈에 보기 (기준 수: 27)</h3>
+      <div class="principle-grid">
+        <div class="mini-pento-wrap">
+          <div class="mini-pento" id="miniPento">
+            <button type="button" class="mp-cell mp-fill active" data-rule="top-left">16<small>-10</small></button>
+            <div class="mp-cell mp-empty"></div>
+            <div class="mp-cell mp-empty"></div>
+            <button type="button" class="mp-cell mp-fill" data-rule="left">26<small>-1</small></button>
+            <button type="button" class="mp-cell mp-center" data-rule="center">27<small>기준</small></button>
+            <button type="button" class="mp-cell mp-fill" data-rule="right">28<small>+1</small></button>
+            <div class="mp-cell mp-empty"></div>
+            <div class="mp-cell mp-empty"></div>
+            <button type="button" class="mp-cell mp-fill" data-rule="bottom-right">38<small>+10</small></button>
+          </div>
+          <p class="mini-caption">도식의 각 칸을 클릭해 보세요!</p>
+        </div>
+
+        <div class="rule-table-wrap">
+          <table class="rule-table" id="ruleTable">
+            <thead>
+              <tr>
+                <th>칸 위치</th>
+                <th>적용 규칙</th>
+                <th>계산 과정</th>
+                <th>정답</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-rule="center">
+                <td>기준(가운데 창)</td>
+                <td>수배열판 숫자 확인</td>
+                <td>판에 적힌 숫자 그대로 읽기</td>
+                <td><strong>27</strong></td>
+              </tr>
+              <tr data-rule="left">
+                <td>왼쪽 칸</td>
+                <td>1 작은 수 (−1)</td>
+                <td>27 − 1</td>
+                <td><strong>26</strong></td>
+              </tr>
+              <tr data-rule="top-left" class="highlight-row">
+                <td>왼쪽 위 칸</td>
+                <td>10 작은 수 (−10)</td>
+                <td>26 − 10</td>
+                <td><strong>16</strong></td>
+              </tr>
+              <tr data-rule="right">
+                <td>오른쪽 칸</td>
+                <td>1 큰 수 (+1)</td>
+                <td>27 + 1</td>
+                <td><strong>28</strong></td>
+              </tr>
+              <tr data-rule="bottom-right">
+                <td>오른쪽 아래 칸</td>
+                <td>10 큰 수 (+10)</td>
+                <td>28 + 10</td>
+                <td><strong>38</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 1~4 가이드 -->
+    <div class="guide-block">
+      <h3>2. 단계별 진행 방법 (STEP 1 ~ STEP 4)</h3>
+      <div class="steps-grid">
+        <article class="step-guide-card">
+          <div class="sg-top">
+            <span class="sg-badge">STEP 1</span>
+            <span class="sg-time">00:00 ~ 00:04</span>
+          </div>
+          <h4>노래를 부르며 카드 움직이기</h4>
+          <p class="sg-quote">“즐겁게 춤을 추다가 그대로 멈춰라!”</p>
+          <p>수배열판 위에서 수펜토미노 카드를 이리저리 움직이며 무작위 위치로 이동시킵니다.</p>
+          <button type="button" class="sg-try-btn" data-try="dance">춤추기 바로 해보기 →</button>
+        </article>
+
+        <article class="step-guide-card">
+          <div class="sg-top">
+            <span class="sg-badge">STEP 2</span>
+            <span class="sg-time">00:05 ~ 00:08</span>
+          </div>
+          <h4>“멈춤!” 신호에 자리 고정하기</h4>
+          <p class="sg-quote">“오케이, 멈춤! 거기 자리에서 써보세요.”</p>
+          <p>멈춘 위치의 격자에 카드를 맞추고, 가운데 창에 보이는 기준 수 하나만 확인합니다.</p>
+          <button type="button" class="sg-try-btn" data-try="preset27">27 자리에 맞춰보기 →</button>
+        </article>
+
+        <article class="step-guide-card">
+          <div class="sg-top">
+            <span class="sg-badge">STEP 3</span>
+            <span class="sg-time">00:09 ~ 00:15</span>
+          </div>
+          <h4>규칙을 떠올려 빈 칸 채우기</h4>
+          <p class="sg-quote">“아이고, 또박또박 열심히 쓰네.” / “수배열을 잘 기억하고 있었어.”</p>
+          <p>가로(±1)와 세로(±10) 규칙을 머릿속으로 떠올리며 화이트보드 칸에 수를 적습니다.</p>
+          <button type="button" class="sg-try-btn" data-try="focusInput">빈 칸 입력해 보기 →</button>
+        </article>
+
+        <article class="step-guide-card">
+          <div class="sg-top">
+            <span class="sg-badge">STEP 4</span>
+            <span class="sg-time">00:16 ~ 00:18</span>
+          </div>
+          <h4>완성 확인 및 지우고 반복하기</h4>
+          <p class="sg-quote">16 – 26 – [27] – 28 – 38 완성!</p>
+          <p>카드를 살짝 들어 올려 실제 숫자와 비교한 뒤, 스펀지 지우개로 지우고 반복합니다.</p>
+          <button type="button" class="sg-try-btn" data-try="peek">카드 들어올려 보기 →</button>
+        </article>
+      </div>
+    </div>
+
+    <!-- 가정·교실 지도 팁 -->
+    <div class="guide-block tips-block">
+      <h3>3. 가정 · 교실 지도 팁</h3>
+      <div class="tips-grid">
+        <div class="tip-item">
+          <strong>👀 답을 미리 보지 않게 하기</strong>
+          <p>카드를 옮길 때 주변 숫자를 외우기보다, 멈춘 뒤 가운데 기준 수 하나만 보고 ±1, ±10 규칙으로 추론하도록 이끌어 주세요.</p>
+        </div>
+        <div class="tip-item">
+          <strong>⏳ 5분 모래시계 활용하기</strong>
+          <p>모래시계를 켜고 제한 시간 안에 여러 위치의 수펜토미노를 몇 개나 완성하는지 도전하면 몰입도와 재미가 크게 올라갑니다.</p>
+        </div>
+        <div class="tip-item">
+          <strong>💬 과정 중심의 구체적 칭찬</strong>
+          <p>“또박또박 열심히 쓰네”, “수배열을 머릿속에 잘 기억하고 있었어”처럼 풀이 과정과 사고력을 구체적으로 칭찬해 주세요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    원본 참고: [블루밍매쓰] 요리수연산 - 100 수배열판 수펜토미노 채우기 (youtube.com/shorts/nZU0ydoNRFU)
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
